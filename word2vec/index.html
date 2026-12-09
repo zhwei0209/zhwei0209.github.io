@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>What a word vector is — Wei Zhuang</title>
+<meta name="description" content="A forty second animated introduction to word embeddings, using the actual measurements from a study of how American everyday places are gendered in a century of books." />
+<meta property="og:title" content="What a word vector is" />
+<meta property="og:description" content="Forty seconds on how word embeddings work, ending in real measurements from a century of American books." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F1EA; --bg-alt:#EDE8DD; --ink:#1A1A1A; --ink-soft:#4A4A4A;
+  --ink-mute:#8A857B; --rule:#C9C2B2; --accent:#D9C36B; --accent-soft:#F2E9B8;
+  --dark:#141311; --butter:#F1ECD4;
+  --fem:#B86A5E;    /* warm pole, deepened from the site's pink */
+  --mas:#5F7264;    /* cool pole, deepened from the site's sage */
+  --max:960px; --pad:clamp(22px,6vw,72px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  font-size:17px;line-height:1.68;-webkit-font-smoothing:antialiased}
+.mono{font-family:'JetBrains Mono',monospace}
+
+.site-header{display:flex;justify-content:space-between;align-items:center;
+  padding:20px var(--pad);background:var(--bg);border-bottom:1px solid var(--rule);
+  position:sticky;top:0;z-index:20}
+.site-header .name{font-weight:600;letter-spacing:-.01em}
+.site-header a{color:var(--ink-soft);text-decoration:none;font-size:14px;
+  border-bottom:1px solid var(--rule);transition:border-color .2s,color .2s}
+.site-header a:hover{color:var(--ink);border-color:var(--ink)}
+
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad) 96px}
+
+.hero{padding:60px 0 30px}
+.label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--ink-mute);display:block;margin-bottom:20px}
+h1{font-size:clamp(34px,5.6vw,58px);line-height:1.06;font-weight:600;margin:0 0 20px;
+  letter-spacing:-.025em;text-wrap:balance}
+.standfirst{font-size:19px;color:var(--ink-soft);margin:0;max-width:54ch}
+
+/* ---------- stage ---------- */
+.stage{background:var(--butter);border:1px solid var(--rule);border-radius:4px;
+  padding:22px 22px 18px;margin:30px 0 0}
+.stage svg{display:block;width:100%;height:auto}
+.cap{min-height:82px;margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
+.cap .k{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-mute);display:block;margin-bottom:7px}
+.cap .t{font-size:18px;line-height:1.55;margin:0;color:var(--ink);max-width:60ch}
+.bar{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+.dots{display:flex;gap:7px}
+.dot{width:26px;height:4px;border-radius:2px;background:var(--rule);border:none;
+  padding:0;cursor:pointer;transition:background .25s}
+.dot.on{background:var(--ink)}
+.dot:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.pbtn{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;
+  background:var(--bg);border:1px solid var(--rule);border-radius:3px;padding:7px 14px;
+  cursor:pointer;color:var(--ink);transition:border-color .2s}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tick{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-mute);
+  margin-left:auto}
+
+/* ---------- prose ---------- */
+section{padding:52px 0 0}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;
+  border-bottom:1px solid var(--rule);padding-bottom:9px;margin-bottom:26px}
+.sec-head .num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-mute)}
+h2{font-size:24px;font-weight:600;margin:0 0 14px;letter-spacing:-.015em}
+p{margin:0 0 16px;max-width:62ch}
+p.lead{font-size:19px;color:var(--ink-soft)}
+strong{font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+.facts{list-style:none;padding:0;margin:6px 0 0}
+.facts li{padding:11px 0;border-bottom:1px solid var(--rule);display:flex;
+  justify-content:space-between;gap:18px;align-items:baseline}
+.facts .v{font-family:'JetBrains Mono',monospace;font-weight:500;white-space:nowrap}
+.pull{background:var(--accent-soft);border:1px solid var(--accent);border-radius:4px;
+  padding:24px 26px;margin:26px 0}
+.pull p:last-child{margin-bottom:0}
+.tiny{font-size:14px;color:var(--ink-mute);max-width:62ch}
+footer{border-top:1px solid var(--rule);margin-top:64px;padding:26px var(--pad) 60px;
+  font-size:14px;color:var(--ink-mute)}
+footer a{color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <span class="name">Wei Zhuang</span>
+  <a href="https://weizhuang.net">weizhuang.net</a>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="label">ICSC 2026 · Companion to the poster</span>
+    <h1>What a word vector is</h1>
+    <p class="standfirst">Forty seconds, no background needed. The last two scenes are real
+    measurements from a century of American books, not an illustration.</p>
+  </div>
+
+  <div class="stage">
+    <svg id="stage" viewBox="0 0 900 420" role="img"
+         aria-label="An animation showing how words become positions on a measured direction"></svg>
+    <div class="cap">
+      <span class="k" id="capk">Scene 1 of 5</span>
+      <p class="t" id="capt"></p>
+    </div>
+    <div class="bar">
+      <button class="pbtn" id="play">Pause</button>
+      <div class="dots" id="dots"></div>
+      <span class="tick" id="tick"></span>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-head"><h2>What the study measures</h2><span class="num">01</span></div>
+    <div class="two">
+      <div>
+        <p class="lead">Kitchens, factories, courthouses and clinics are not only locations.
+        They carry gendered connotations that leave a trace in how people write about them.</p>
+        <p>We take 154 everyday place words and read where each one sits on a gender direction,
+        separately in every decade from the 1900s to the 2000s, using word embeddings trained on
+        the American English portion of Google Books.</p>
+        <p>A raw score cannot be compared across decades, because each decade has its own
+        separately trained model with its own arbitrary coordinates. So every score is expressed
+        in standard deviations of 3,080 frequency-matched English words <em>from that same
+        decade</em>.</p>
+      </div>
+      <div>
+        <ul class="facts">
+          <li><span>Place words</span><span class="v">154</span></li>
+          <li><span>Decades, one model each</span><span class="v">11</span></li>
+          <li><span>Dimensions per word</span><span class="v">300</span></li>
+          <li><span>Frequency-matched reference words</span><span class="v">3,080</span></li>
+          <li><span>Cultural directions measured</span><span class="v">6</span></li>
+          <li><span>Word by decade observations</span><span class="v">1,690</span></li>
+        </ul>
+        <p class="tiny" style="margin-top:16px">The embeddings are the ones released with Jiang
+        (2025) and are used here as a fixed measurement instrument. 153 of the 154 words are
+        present in every decade.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>What it finds</h2><span class="num">02</span></div>
+    <p class="lead">Two things, and the second is the one that surprised us.</p>
+    <p><strong>The gender coding of everyday space follows institutional type, not the
+    idiosyncrasy of individual words.</strong> Care and domestic settings hold one pole and
+    productive, mobile and civic settings hold the other, with the distance between them larger
+    than the spread inside any one of them. No domain lands on the wrong side.</p>
+    <p><strong>A century barely moved it.</strong> Across the decades in which American women
+    entered paid work, the professions and public life, a place's position on this direction is
+    essentially where it started. Over the same century the same vocabulary shifted a great deal
+    on other dimensions, which is what makes the contrast informative. Standing moved. Gender
+    did not.</p>
+
+    <div class="pull">
+      <p><strong>Where places sit is strongly ordered and it persists.</strong> Healthcare +0.63
+      down to Civic −0.50, a span of 1.13 standard deviations. A word's gender position in the
+      2000s correlates 0.60 with its position in the 1900s, and no pair of decades falls
+      below 0.59.</p>
+      <p style="margin-top:12px">Of the six directions measured, three show a century rise that
+      survives correction for multiple tests, and only prestige is reproduced by a second,
+      independent measure. Gender shows no century trend on either.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>A caution worth stating</h2><span class="num">03</span></div>
+    <p>These are word vectors, not buildings. What is measured is how places were written about
+    in published American English, which is not the same as how they were spoken about or
+    experienced. The corpus is books.</p>
+    <p>A second caution is more technical and it shapes everything above. Two directions built
+    this way are almost never perpendicular, so the correlation between a word's position on one
+    and its position on another is largely the angle between the two directions rather than
+    anything about the word. Estimates in this study are therefore tested against a null built
+    from frequency-matched random words, not against zero.</p>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap" style="padding-bottom:0">
+    Wei Zhuang, Department of Social Statistics, University of Manchester ·
+    <a href="mailto:wei.zhuang@manchester.ac.uk">wei.zhuang@manchester.ac.uk</a><br>
+    Zhuofei Lu, Department of Sociology, University of Oxford<br>
+    <span style="display:inline-block;margin-top:10px">Full report and code available on request.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+const svg=document.getElementById("stage");
+const CS=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function E(t,a,p){const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);
+  (p||svg).appendChild(n);return n;}
+const clear=()=>{while(svg.firstChild)svg.removeChild(svg.firstChild);};
+const MONO="'JetBrains Mono', monospace";
+const SANS="Inter, -apple-system, sans-serif";
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* real decade-averaged positions, in sd of frequency-matched English */
+const WORDS=[
+  {w:"bedroom",   g: 2.436}, {w:"kitchen",  g: 1.660}, {w:"clinic",  g: 1.422},
+  {w:"garden",    g: 1.442}, {w:"classroom",g: 1.170},
+  {w:"factory",   g: 0.196}, {w:"courthouse",g:-0.614},
+  {w:"foundry",   g:-0.968}, {w:"armory",   g:-1.327}, {w:"forge",   g:-1.884}
+];
+const DOMAINS=[
+  {d:"Healthcare",g:.634},{d:"Outdoor home",g:.535},{d:"Leisure",g:.312},
+  {d:"Domestic",g:.312},{d:"Frontier",g:.159},{d:"Religious",g:.065},
+  {d:"Education",g:-.009},{d:"Transit",g:-.123},{d:"Workplace",g:-.370},
+  {d:"Vehicle",g:-.473},{d:"Civic",g:-.496}
+];
+const FEM=["she","her","woman","mother","nurse"], MAS=["he","his","man","father","judge"];
+const col=g=>g>0?CS("--fem"):CS("--mas");
+
+/* deterministic scatter so every visit looks the same */
+let sd=7;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;};
+const SCAT=WORDS.map(()=>({x:150+rnd()*600,y:110+rnd()*180}));
+const CLUS=WORDS.map((o,i)=>({x:(o.g>0?600:300)+((i%3)-1)*62, y:150+Math.floor(i/3)*58}));
+
+const SC=x=>450+x*128;                 /* real value to stage x */
+
+/* Assign each label the lowest row where it does not overlap the one before it.
+   The %2 and %4 staggers this replaces were guesses and collided whenever several
+   values landed close together, which they do. */
+function rows(items, px){
+  const order=items.map((o,i)=>i).sort((a,b)=>items[a].x-items[b].x);
+  const endOf=[];                       /* right edge currently used in each row */
+  const row=new Array(items.length);
+  order.forEach(i=>{
+    const half=items[i].label.length*px/2+15;
+    let r=0;
+    while(endOf[r]!==undefined && endOf[r] > items[i].x-half) r++;
+    endOf[r]=items[i].x+half; row[i]=r;
+  });
+  return row;
+}
+const AXY=268;
+
+const BEATS=[
+  {k:"Scene 1 of 5", d:9,
+   t:"A word's meaning shows in the company it keeps. Here kitchen and clinic keep company with the same handful of words, and forge and armory keep company with a different handful."},
+  {k:"Scene 2 of 5", d:7.5,
+   t:"So give every word a position, and adjust the positions until words that keep similar company sit close together. That is all a word embedding is."},
+  {k:"Scene 3 of 5", d:8,
+   t:"No single coordinate means anything on its own. To measure something specific you point at a direction using words you already know, here a set of female words against a set of male words."},
+  {k:"Scene 4 of 5", d:9,
+   t:"Now every place word has a position on that direction. These are real measurements, averaged over eleven decades, in standard deviations of frequency-matched English words."},
+  {k:"Scene 5 of 5", d:11,
+   t:"Grouped by kind of place, the ordering has no exceptions. Care and domestic settings hold one pole, productive and civic settings the other, 1.13 sd apart. And across a century it barely moves."}
+];
+const TOTAL=BEATS.length;
+let beat=0, t0=performance.now(), playing=true;
+
+/* ---------- scene painters ---------- */
+function sentences(p){
+  const S=[["she","cooked","in","the","kitchen"],
+           ["the","nurse","worked","in","the","clinic"],
+           ["he","forged","iron","in","the","forge"],
+           ["the","guard","slept","in","the","armory"]];
+  const KEY=["kitchen","clinic","forge","armory"];
+  S.forEach((row,r)=>{
+    const rp=clamp((p-r*.09)/.5,0,1);
+    if(rp<=0)return;
+    const y=96+r*66; let x=170;
+    row.forEach(w=>{
+      const isKey=KEY.indexOf(w)>=0;
+      const lit=p>.42&&!isKey&&(r<2?["cooked","nurse","worked","in","the","she"].indexOf(w)>=0
+                                    :["forged","guard","slept","in","the","he"].indexOf(w)>=0);
+      const c=isKey?col(r<2?1:-1):(lit?CS("--ink"):CS("--ink-mute"));
+      const t=E("text",{x,y,fill:c,"font-size":isKey?21:18,
+        "font-family":isKey?MONO:SANS,"font-weight":isKey?500:400,
+        opacity:(isKey?1:(lit?.95:.42))*rp});
+      t.textContent=w; x+=w.length*(isKey?12.6:9.6)+15;
+    });
+    if(p>.42&&r%2===0)
+      E("line",{x1:150,y1:y+34,x2:150+(r<2?330:340),y2:y+34,
+        stroke:col(r<2?1:-1),"stroke-width":1.5,opacity:.35*clamp((p-.42)/.3,0,1)});
+  });
+  if(p>.72){
+    const o=clamp((p-.72)/.28,0,1);
+    const t=E("text",{x:450,y:360,fill:CS("--ink-mute"),"font-size":14,
+      "font-family":MONO,"text-anchor":"middle",opacity:o});
+    t.textContent="same company  →  same kind of word";
+  }
+}
+function cluster(p){
+  WORDS.forEach((o,i)=>{
+    const a=SCAT[i], b=CLUS[i], e=ease(clamp((p-i*.03)/.72,0,1));
+    const x=lerp(a.x,b.x,e), y=lerp(a.y,b.y,e);
+    E("circle",{cx:x,cy:y,r:5,fill:col(o.g),opacity:.9});
+    const t=E("text",{x:x+10,y:y+4,fill:CS("--ink"),"font-size":13,
+      "font-family":MONO,opacity:.55+.45*e});
+    t.textContent=o.w;
+  });
+}
+function axis(p){
+  WORDS.forEach((o,i)=>{
+    const b=CLUS[i];
+    E("circle",{cx:b.x,cy:b.y,r:5,fill:col(o.g),opacity:.5});
+    const t=E("text",{x:b.x+10,y:b.y+4,fill:CS("--ink"),"font-size":13,
+      "font-family":MONO,opacity:.35});
+    t.textContent=o.w;
+  });
+  const ap=clamp(p/.4,0,1);
+  [[MAS,220,CS("--mas")],[FEM,680,CS("--fem")]].forEach(([L,cx,c])=>{
+    L.forEach((w,j)=>{
+      const o=clamp((ap-j*.1)/.5,0,1); if(o<=0)return;
+      const t=E("text",{x:cx,y:318+j*20,fill:c,"font-size":13,"font-family":MONO,
+        "text-anchor":"middle",opacity:o});
+      t.textContent=w;
+    });
+  });
+  if(p>.42){
+    const e=ease(clamp((p-.42)/.5,0,1));
+    E("line",{x1:220,y1:300,x2:lerp(220,680,e),y2:300,stroke:CS("--ink"),
+      "stroke-width":2.4,"stroke-linecap":"round"});
+    if(e>.9){
+      const t=E("text",{x:450,y:284,fill:CS("--ink"),"font-size":13,"font-family":MONO,
+        "text-anchor":"middle","font-weight":500,opacity:(e-.9)*10});
+      t.textContent="a measured direction";
+    }
+  }
+}
+function ruler(y,lab){
+  E("line",{x1:SC(-2.2),y1:y,x2:SC(2.7),y2:y,stroke:CS("--rule"),"stroke-width":1.5});
+  for(let v=-2;v<=2.5;v+=1){
+    E("line",{x1:SC(v),y1:y-5,x2:SC(v),y2:y+5,stroke:CS("--rule"),"stroke-width":1.5});
+    const t=E("text",{x:SC(v),y:y+22,fill:CS("--ink-mute"),"font-size":11,
+      "font-family":MONO,"text-anchor":"middle"});
+    t.textContent=(v>0?"+":"")+v;
+  }
+  E("line",{x1:SC(0),y1:y-13,x2:SC(0),y2:y+13,stroke:CS("--ink-mute"),"stroke-width":1.5});
+  if(lab){
+    let t=E("text",{x:SC(-2.2),y:y+44,fill:CS("--mas"),"font-size":13,"font-family":MONO});
+    t.textContent="male-marked";
+    t=E("text",{x:SC(2.7),y:y+44,fill:CS("--fem"),"font-size":13,"font-family":MONO,
+      "text-anchor":"end"});
+    t.textContent="female-marked";
+  }
+}
+function onaxis(p){
+  ruler(AXY,true);
+  const LB=o=>o.w+"  "+(o.g>0?"+":"\u2212")+Math.abs(o.g).toFixed(2);
+  const R=rows(WORDS.map(o=>({x:SC(o.g),label:LB(o)})),8.6);
+  const order=WORDS.map((o,i)=>i).sort((a,b)=>WORDS[a].g-WORDS[b].g);
+  order.forEach((i,rank)=>{
+    const o=WORDS[i], b=CLUS[i];
+    const e=ease(clamp((p-rank*.045)/.6,0,1));
+    const tx=SC(o.g), ty=AXY, up=30+R[i]*23;
+    const x=lerp(b.x,tx,e), y=lerp(b.y,ty,e);
+    if(e>.55)E("line",{x1:tx,y1:AXY,x2:tx,y2:AXY-up,stroke:col(o.g),
+      "stroke-width":1,"stroke-dasharray":"3 3",opacity:(e-.55)/.45*.5});
+    E("circle",{cx:x,cy:y,r:5.5,fill:col(o.g),stroke:CS("--butter"),"stroke-width":1.6});
+    const t=E("text",{x:e>.55?tx:x+10,y:e>.55?AXY-up-6:y+4,
+      fill:CS("--ink"),"font-size":13,"font-family":MONO,
+      "text-anchor":e>.55?"middle":"start"});
+    t.textContent=e>.55?LB(o):o.w;
+  });
+}
+function domains(p){
+  ruler(300,true);
+  const R=rows(DOMAINS.map(o=>({x:SC(o.g),label:o.d})),8.4);
+  DOMAINS.forEach((o,i)=>{
+    const e=ease(clamp((p-i*.035)/.55,0,1)); if(e<=0)return;
+    const x=SC(o.g), y=300, up=22+R[i]*21;
+    E("line",{x1:x,y1:y,x2:x,y2:y-up,stroke:col(o.g),"stroke-width":1,
+      "stroke-dasharray":"3 3",opacity:e*.55});
+    E("circle",{cx:x,cy:y,r:6,fill:col(o.g),stroke:CS("--butter"),"stroke-width":1.8,opacity:e});
+    const t=E("text",{x,y:y-up-6,fill:CS("--ink"),"font-size":12.5,
+      "font-family":MONO,"text-anchor":"middle",opacity:e});
+    t.textContent=o.d;
+  });
+  if(p>.58){
+    const o=clamp((p-.58)/.42,0,1);
+    const BY=300-22-(Math.max.apply(null,R)+1)*21-16;
+    E("line",{x1:SC(-.496),y1:BY,x2:SC(.634),y2:BY,stroke:CS("--ink"),
+      "stroke-width":1.4,opacity:o*.75});
+    [-.496,.634].forEach(v=>
+      E("line",{x1:SC(v),y1:BY-6,x2:SC(v),y2:BY+6,stroke:CS("--ink"),
+        "stroke-width":1.4,opacity:o*.75}));
+    let t=E("text",{x:SC(.069),y:BY-10,fill:CS("--ink"),"font-size":13,"font-family":MONO,
+      "text-anchor":"middle","font-weight":500,opacity:o});
+    t.textContent="1.13 sd, no exceptions";
+    t=E("text",{x:450,y:378,fill:CS("--ink-soft"),"font-size":14,"font-family":MONO,
+      "text-anchor":"middle",opacity:clamp((p-.75)/.25,0,1)});
+    t.textContent="and across eleven decades this ordering holds,  r = 0.60";
+  }
+}
+const PAINT=[sentences,cluster,axis,onaxis,domains];
+
+/* ---------- loop ---------- */
+function frame(now){
+  const el=(now-t0)/1000, dur=BEATS[beat].d;
+  if(playing&&el>=dur){ beat=(beat+1)%TOTAL; t0=now; return requestAnimationFrame(frame); }
+  const p=clamp(playing?el/dur:1,0,1);
+  clear(); PAINT[beat](p);
+  document.getElementById("tick").textContent=
+    (playing?Math.ceil(dur-el):0)+"s";
+  requestAnimationFrame(frame);
+}
+function goto(i){ beat=i; t0=performance.now(); playing=true;
+  document.getElementById("play").textContent="Pause"; sync(); }
+function sync(){
+  document.getElementById("capk").textContent=BEATS[beat].k;
+  document.getElementById("capt").textContent=BEATS[beat].t;
+  [...document.querySelectorAll(".dot")].forEach((d,i)=>
+    d.classList.toggle("on",i===beat));
+}
+const dots=document.getElementById("dots");
+BEATS.forEach((b,i)=>{
+  const d=document.createElement("button");
+  d.className="dot"; d.type="button";
+  d.setAttribute("aria-label","Scene "+(i+1));
+  d.onclick=()=>goto(i); dots.appendChild(d);
+});
+document.getElementById("play").onclick=function(){
+  playing=!playing;
+  if(playing)t0=performance.now()-BEATS[beat].d*1000*0.001;
+  this.textContent=playing?"Pause":"Play";
+};
+let last=-1;
+setInterval(()=>{ if(beat!==last){ last=beat; sync(); } },80);
+sync(); requestAnimationFrame(frame);
+
+if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  playing=false; document.getElementById("play").textContent="Play";
+}
+})();
+</script>
+</body>
+</html>
